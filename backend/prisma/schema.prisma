@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Row checks that Prisma cannot express live in the core_schema migration.
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+enum InviteKind {
+  DUEL
+  ROOM
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+enum GameCategory {
+  SOLO
+  DUEL
+  ROOM
+}
+
+enum GameMode {
+  TIME
+  WORDS
+}
+
+enum GamePhase {
+  WAITING
+  COUNTDOWN
+  ACTIVE
+  FINISHED
+}
+
+enum Completion {
+  COMPLETED
+  DNF
+  FORFEIT
+  ENDED_EARLY
+}
+
+enum Outcome {
+  WIN
+  LOSS
+  DRAW
+}
+
+enum Verification {
+  LOCAL
+  SERVER_VERIFIED
+}
+
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  clerkUserId String?  @unique
+  tag         String   @unique
+  displayName String
+  avatarRef   String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  friendshipsLow  Friendship[] @relation("Low")
+  friendshipsHigh Friendship[] @relation("High")
+  requested       Friendship[] @relation("Requester")
+  blocks          UserBlock[]  @relation("Blocker")
+  blockedBy       UserBlock[]  @relation("Blocked")
+  hosting         Room[]
+  memberships     RoomMember[]
+  sent            GameInvite[] @relation("Sender")
+  received        GameInvite[] @relation("Recipient")
+  results         GameResult[]
+}
+
+model Friendship {
+  lowUserId     String           @db.Uuid
+  highUserId    String           @db.Uuid
+  requestedById String           @db.Uuid
+  status        FriendshipStatus @default(PENDING)
+  requestedAt   DateTime         @default(now()) @db.Timestamptz(3)
+  acceptedAt    DateTime?        @db.Timestamptz(3)
+  low           User             @relation("Low", fields: [lowUserId], references: [id], onDelete: Restrict)
+  high          User             @relation("High", fields: [highUserId], references: [id], onDelete: Restrict)
+  requester     User             @relation("Requester", fields: [requestedById], references: [id], onDelete: Restrict)
+
+  @@id([lowUserId, highUserId])
+  @@index([lowUserId, status, requestedAt])
+  @@index([highUserId, status, requestedAt])
+}
+
+model UserBlock {
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Restrict)
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Restrict)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model Room {
+  id        String       @id @default(uuid()) @db.Uuid
+  hostId    String?      @db.Uuid
+  joinCode  String       @unique
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  closedAt  DateTime?    @db.Timestamptz(3)
+  host      User?        @relation(fields: [hostId], references: [id], onDelete: Restrict)
+  members   RoomMember[]
+  invites   GameInvite[]
+  games     Game[]
+
+  @@index([hostId])
+}
+
+model RoomMember {
+  roomId        String    @db.Uuid
+  userId        String    @db.Uuid
+  seat          Int
+  joinedAt      DateTime  @default(now()) @db.Timestamptz(3)
+  reservedUntil DateTime? @db.Timestamptz(3)
+  room          Room      @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([roomId, userId])
+  @@unique([roomId, seat])
+  @@index([userId])
+}
+
+model GameInvite {
+  id             String       @id @default(uuid()) @db.Uuid
+  senderId       String       @db.Uuid
+  recipientId    String       @db.Uuid
+  kind           InviteKind
+  roomId         String?      @db.Uuid
+  mode           GameMode?
+  target         Int?
+  acceptedGameId String?      @unique @db.Uuid
+  status         InviteStatus @default(PENDING)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime     @db.Timestamptz(3)
+  respondedAt    DateTime?    @db.Timestamptz(3)
+  sender         User         @relation("Sender", fields: [senderId], references: [id], onDelete: Restrict)
+  recipient      User         @relation("Recipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  room           Room?        @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  acceptedGame   Game?        @relation(fields: [acceptedGameId], references: [id], onDelete: Restrict)
+
+  @@index([recipientId, status, expiresAt])
+  @@index([senderId, recipientId, status])
+  @@index([roomId, status])
+}
+
+model Game {
+  id              String       @id @default(uuid()) @db.Uuid
+  category        GameCategory
+  mode            GameMode
+  target          Int
+  roomId          String?      @db.Uuid
+  roundNumber     Int?
+  seed            BigInt
+  wordListVersion String
+  scoringVersion  String
+  isRetry         Boolean      @default(false)
+  phase           GamePhase    @default(WAITING)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  startedAt       DateTime?    @db.Timestamptz(3)
+  deadlineAt      DateTime?    @db.Timestamptz(3)
+  finishedAt      DateTime?    @db.Timestamptz(3)
+  room            Room?        @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  invite          GameInvite?
+  results         GameResult[]
+
+  @@unique([roomId, roundNumber])
+  @@index([category, mode, target, finishedAt])
+}
+
+model GameResult {
+  gameId       String       @db.Uuid
+  userId       String       @db.Uuid
+  completion   Completion
+  outcome      Outcome?
+  verification Verification
+  placement    Int?
+  recordedAt   DateTime     @default(now()) @db.Timestamptz(3)
+  elapsedMs    Int?
+  netWpm       Decimal?     @db.Decimal(16, 6)
+  rawWpm       Decimal?     @db.Decimal(16, 6)
+  accuracy     Decimal?     @db.Decimal(9, 6)
+  consistency  Decimal?     @db.Decimal(9, 6)
+  attempts     Int?
+  mistakes     Int?
+  correct      Int?
+  incorrect    Int?
+  extra        Int?
+  missed       Int?
+  game         Game         @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([gameId, userId])
+  @@index([userId, recordedAt(sort: Desc), gameId])
+  @@index([userId, completion, netWpm(sort: Desc), accuracy(sort: Desc)])
+}

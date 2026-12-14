@@ -1,0 +1,177 @@
+@reference "../../app/globals.css";
+
+.iconButton, .group label, .menu button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius);
+  color: var(--label);
+  position: relative;
+}
+
+.iconButton {
+  width: var(--hit);
+  height: var(--hit);
+  flex: none;
+}
+
+.iconButton svg, .menu svg {
+  width: var(--icon);
+  height: var(--icon);
+}
+
+.iconButton:enabled:hover, .group label:hover { color: var(--ink); }
+.iconButton:enabled:active, .iconButton[aria-expanded="true"],
+.iconButton[aria-pressed="true"], .group label:has(:checked) { color: var(--accent); }
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  top: calc(100% + var(--space-1));
+  padding: var(--space-1) var(--space-2);
+  background: var(--ink);
+  color: var(--surface);
+  white-space: nowrap;
+  font-size: var(--small);
+  border-radius: var(--radius-key);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--motion);
+}
+
+.tip[data-align="end"] { right: 0; }
+
+.iconButton:not([aria-expanded="true"]):focus-visible .tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .iconButton:not([aria-expanded="true"]):enabled:hover .tip {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.key {
+  border-radius: var(--radius-key);
+  padding: 0 var(--space-1);
+  background: var(--label);
+  color: var(--surface);
+  font: var(--key-size) / var(--leading) var(--body-face);
+}
+
+.group {
+  display: flex;
+  font-size: var(--small);
+  flex-wrap: wrap;
+  justify-content: center;
+  border: 0;
+  min-width: 0;
+}
+
+.group label {
+  min-height: var(--option-height);
+  padding-inline: var(--space-3);
+  cursor: pointer;
+  transition: color var(--motion), background-color var(--motion);
+}
+
+.group input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  cursor: inherit;
+}
+
+.group svg { width: var(--base); height: var(--base); }
+.group[data-layout="quiet"] label { padding-inline: var(--space-2); }
+
+@media (max-width: theme(--breakpoint-compact)) {
+  .group[data-layout="quiet"] {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.group[data-layout="stack"] {
+  display: grid;
+  justify-content: stretch;
+  gap: var(--space-2);
+  font-size: var(--base);
+}
+
+.group[data-layout="stack"] label {
+  min-height: var(--touch);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.group[data-layout="stack"] label:hover, .menu button:is(:hover,:focus-visible) {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.group[data-layout="stack"] label:has(:checked), .menu button:active {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.anchor { position: relative; }
+.caption {
+  color: var(--accent);
+  font-size: var(--small);
+  padding: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  width: var(--popup-width);
+  padding: var(--space-2);
+  background: var(--surface);
+  border-radius: var(--radius);
+  z-index: 3;
+}
+
+.menu button {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding-inline: var(--space-3);
+  width: 100%;
+  min-height: var(--touch);
+  color: var(--ink);
+}
+
+.dialog {
+  margin: auto;
+  background: var(--canvas);
+  color: var(--ink);
+  max-width: calc(100% - 2 * var(--gutter));
+  width: var(--dialog-width);
+  border-radius: var(--radius-dialog);
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop { background: var(--overlay); }
+.panel {
+  display: grid;
+  padding: var(--space-4);
+  gap: var(--space-4);
+}
+
+.panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--title);
+}
+
+.panel fieldset + fieldset {
+  border-top: var(--space-1) solid var(--surface);
+  padding-top: var(--space-4);
+}

@@ -1,0 +1,63 @@
+@reference "../../app/globals.css";
+
+.shell {
+  width: min(var(--column), 100% - 2 * var(--gutter));
+  margin-inline: auto;
+  min-height: var(--page-height);
+  padding-block: var(--space-8);
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--space-8);
+}
+
+.header, .brand, .navigation, .account, .controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.brand {
+  font: var(--brand-size) / 1 var(--brand-face);
+}
+
+.brand::before {
+  content: "";
+  width: var(--logo);
+  aspect-ratio: 48 / 40;
+  background: var(--accent);
+  mask: url("../../app/icon.svg") center / contain no-repeat;
+  transition: background-color var(--motion);
+}
+
+.account { margin-left: auto; }
+.controls { justify-content: center; }
+.content {
+  min-width: 0;
+  align-self: center;
+  padding-bottom: var(--stage-offset);
+}
+
+.content[data-results="true"] { padding-bottom: 0; }
+.content[data-page="true"] { align-self: start; padding-block: var(--social-top); }
+
+.navigation, .account, .controls, .brand {
+  transition: opacity var(--motion), color var(--motion);
+}
+
+.shell[data-focused="true"] {
+  .brand { color: var(--muted); }
+  .brand::before { background: var(--muted); }
+  .navigation, .account, .controls { opacity: 0; }
+}
+
+@media (max-width: theme(--breakpoint-compact)) {
+  .brand span { display: none; }
+  .navigation, .account { gap: 0; }
+  .shell {
+    grid-template-rows: auto auto auto 1fr;
+    padding-block: var(--space-6);
+    gap: var(--space-6);
+  }
+  .content { padding-block: var(--space-2); }
+  .shell footer { align-self: end; }
+}

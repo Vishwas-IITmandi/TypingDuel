@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@import "@fontsource/roboto-mono/latin-400.css";
+@import "@fontsource/lexend-deca/latin-400.css";
+
+:root {
+  color-scheme: dark;
+  --canvas: #323437;
+  --surface: #2c2e31;
+  --overlay: rgb(0 0 0 / 50%);
+  --ink: #d1d0c5;
+  --label: #a5a7aa;
+  --muted: #646669;
+  --pending: var(--muted);
+  --accent: #e2b714;
+  --caret-local: var(--accent);
+  --caret-rival: #65d9e7;
+  --correct: var(--ink);
+  --incorrect: #ca4754;
+  --extra: #7e2a33;
+
+  --body-face: "Roboto Mono", ui-monospace, monospace;
+  --brand-face: "Lexend Deca", sans-serif;
+  --small: 0.75rem;
+  --key-size: 0.6875rem;
+  --base: 1rem;
+  --title: 1.25rem;
+  --word-size: 2rem;
+  --brand-size: 2rem;
+  --stat-size: clamp(2.5rem, 7vw, 5rem);
+  --detail-size: clamp(1.25rem, 2.5vw, 2rem);
+  --chart-height: clamp(9rem, 22svh, 15rem);
+  --chart-grid: color-mix(in srgb, var(--muted) 38%, transparent);
+  --chart-raw: var(--label);
+  --chart-speed: var(--accent);
+  --chart-error: #f47782;
+  --chart-stroke: 0.15rem;
+  --chart-fill: 0.14;
+  --hairline: 1px;
+  --result-width: 72rem;
+  --result-column: 12rem;
+  --result-gap: clamp(1.5rem, 4vw, 4rem);
+  --stage-footer: 5rem;
+  --blink: 1.1s ease-in-out infinite;
+  --leading: 1.25;
+  --word-leading: 1.6;
+  --word-gap: 0.6em;
+  --word-inset: 0.3em;
+  --row-height: calc(var(--word-size) * var(--word-leading));
+  --visible-rows: 3;
+  --caret-height: 1.2em;
+  --caret-width: 0.1em;
+  --flag-width: 0.32em;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --gutter: clamp(var(--space-4), 4vw, var(--space-8));
+  --column: 80rem;
+  --stage-offset: min(12svh, 7rem);
+  --popup-width: min(12rem, 65vw);
+  --page-height: 100svh;
+  --dialog-width: 21rem;
+  --account-width: 24rem;
+  --social-width: 52rem;
+  --social-top: clamp(var(--space-4), 6svh, var(--space-8));
+  --social-rule: color-mix(in srgb, var(--muted) 40%, transparent);
+  --avatar-size: 4rem;
+  --avatar-radius: 50%;
+  --profile-name: clamp(var(--title), 4vw, var(--brand-size));
+  --account-error: #ff919b;
+  --account-accent: var(--accent);
+  --control: 2.25rem;
+  --touch: 2.75rem;
+  --hit: var(--control);
+  --icon: 1.125rem;
+  --logo: 2.5rem;
+  --option-height: 2.5rem;
+  --radius: 0.5rem;
+  --radius-key: 0.2rem;
+  --radius-dialog: 1.25rem;
+  --ring: 0.125rem;
+  --motion: 125ms ease-in-out;
+  --blur: 0.3rem;
+  --disabled: 0.55;
+  --duel-width: 36rem;
+  --friend-list-height: min(48svh, 26rem);
+  --challenge-width: 19rem;
+  --challenge-top: calc(var(--space-8) + var(--hit) + var(--space-2));
+  --challenge-right: max(var(--gutter), (100vw - var(--column)) / 2);
+  --challenge-slide: 280ms ease-out;
+  --challenge-pulse: 2.8s ease-in-out infinite;
+  --challenge-layer: 2;
+  --challenge-shadow: 0 var(--space-2) var(--space-6) var(--overlay);
+  --waiting-dim: 0.22;
+}
+
+@theme inline {
+  --breakpoint-compact: 40rem;
+  --breakpoint-report: 52rem;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-label: var(--label);
+  --color-accent: var(--accent);
+  --font-mono: var(--body-face);
+  --font-brand: var(--brand-face);
+  --radius-control: var(--radius);
+}
+
+[data-contrast="high"] {
+  --pending: #9c9ea2;
+  --incorrect: #ff8590;
+  --extra: #ffaeb6;
+  --label: var(--ink);
+  --correct: #ffffff;
+}
+
+@media (max-width: theme(--breakpoint-compact)), (pointer: coarse) {
+  :root {
+    --hit: var(--touch);
+    --option-height: var(--touch);
+    --challenge-top: calc(var(--space-6) + var(--hit) + var(--space-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion: 0s; --blink: none; }
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--base) / var(--leading) var(--body-face);
+}
+
+button {
+  cursor: pointer;
+  transition: color var(--motion), background-color var(--motion), opacity var(--motion);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: var(--disabled);
+}
+
+:focus-visible {
+  outline: var(--ring) solid var(--ink);
+  outline-offset: var(--ring);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--canvas);
+}

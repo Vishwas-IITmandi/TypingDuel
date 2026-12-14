@@ -1,0 +1,27 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+/backend/src/generated/prisma/
+
+# Local configuration and logs
+.clerk/
+.env
+.env.*
+!.env.example
+*.log
+.vercel/
+*.pem
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini

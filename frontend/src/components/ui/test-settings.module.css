@@ -1,0 +1,42 @@
+@reference "../../app/globals.css";
+
+.bar, .compact, .done {
+  display: flex;
+  background: var(--surface);
+  border-radius: var(--radius);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  color: var(--label);
+}
+
+.bar fieldset + fieldset {
+  padding-left: var(--space-2);
+  position: relative;
+}
+
+.bar fieldset + fieldset::before {
+  content: "";
+  background: var(--canvas);
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: var(--space-1);
+  border-radius: var(--radius);
+}
+
+.compact, .done {
+  min-height: var(--touch);
+  padding-inline: var(--space-4);
+}
+
+.compact { display: none; }
+.compact svg { width: var(--icon); }
+.compact:hover, .done:hover { background: var(--ink); color: var(--canvas); }
+
+@media (max-width: theme(--breakpoint-compact)) {
+  .bar { display: none; }
+  .compact { display: flex; }
+}

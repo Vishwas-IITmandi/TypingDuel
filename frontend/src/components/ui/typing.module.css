@@ -1,0 +1,82 @@
+.area {
+  position: relative;
+  color: var(--label);
+}
+
+.heading, .action, .overlay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+}
+
+.progress {
+  margin-right: auto;
+  color: var(--accent);
+  padding-left: var(--word-inset);
+  font-size: var(--word-size);
+}
+
+.viewport {
+  position: relative;
+  overflow: hidden;
+  height: calc(var(--row-height) * var(--visible-rows));
+}
+
+.words {
+  font-size: var(--word-size);
+  line-height: var(--row-height);
+  padding-inline: var(--word-inset);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--word-gap);
+}
+
+.word { max-width: 100%; overflow-wrap: anywhere; }
+.letter { position: relative; color: var(--pending); }
+.letter[data-state="correct"] { color: var(--correct); }
+.letter[data-state="incorrect"] { color: var(--incorrect); }
+.letter[data-state="extra"] { color: var(--extra); }
+.letter[data-state="missed"] { text-decoration: underline var(--incorrect); }
+
+:global([data-contrast="high"]) .letter:is([data-state="incorrect"], [data-state="extra"]) {
+  text-decoration: underline;
+}
+
+.local, .rival {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+  background: currentColor;
+  width: var(--caret-width);
+  height: var(--caret-height);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+
+.local { color: var(--caret-local); }
+.rival { color: var(--caret-rival); }
+.rival::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--caret-width));
+  width: var(--flag-width);
+  height: var(--caret-width);
+  border-radius: var(--radius);
+  background: currentColor;
+}
+
+.action { margin-top: var(--space-4); }
+.words[data-blurred="true"] { filter: blur(var(--blur)); }
+.overlay {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--touch);
+  height: calc(var(--row-height) * var(--visible-rows));
+  color: var(--ink);
+}
+.metrics { display: flex; justify-content: center; gap: var(--space-8); flex-wrap: wrap; }
+.metrics dt { color: var(--label); font-size: var(--title); }
+.metrics dd { color: var(--accent); font-size: var(--stat-size); }

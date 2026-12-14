@@ -1,0 +1,43 @@
+@reference "../globals.css";
+
+.footer, .toolbar, .contrast, .shortcuts, .restore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.footer {
+  flex-direction: column;
+  font-size: var(--small);
+  color: var(--label);
+  gap: var(--space-4);
+}
+
+.toolbar {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.shortcuts { gap: var(--space-6); }
+.contrast { min-height: var(--hit); border-radius: var(--radius); }
+.contrast:hover { color: var(--ink); }
+.contrast[aria-pressed="true"] { color: var(--accent); }
+.contrast svg { width: var(--base); }
+.icon { width: var(--icon); }
+.restore { min-height: var(--touch); }
+
+.notice {
+  text-align: center;
+  color: var(--accent);
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform: translateY(-100%);
+}
+
+@media (max-width: theme(--breakpoint-compact)) {
+  .toolbar { justify-content: center; }
+  .shortcuts { display: none; }
+}
