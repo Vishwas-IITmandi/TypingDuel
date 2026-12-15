@@ -12,3 +12,4 @@ or add one for the new plan, and link the filename once the file exists.
 | [05-friends-and-profiles.md](05-friends-and-profiles.md) | Friends and player profiles | done |
 | [06-friend-duels.md](06-friend-duels.md) | Live friend duels and rematches | done |
 | [07-multiplayer-rooms.md](07-multiplayer-rooms.md) | Private multiplayer rooms | done |
+| [08-production-deployment.md](08-production-deployment.md) | Guided Google Cloud and Vercel deployment | approved |
