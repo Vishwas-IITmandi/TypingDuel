@@ -16,6 +16,10 @@ test("Friends, profiles and completed practice", async t => {
   page.setDefaultTimeout(15000);
   await setupClerkTestingToken({ page });
   const button = name => page.getByRole("button", { name, exact: true });
+  const selectTenWords = async () => {
+    await page.getByRole("group", { name: "Test mode" }).getByText("words", { exact: true }).click();
+    await page.getByRole("group", { name: "Word count" }).getByText("10", { exact: true }).click();
+  };
   const fits = async name => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);
     if (process.env.SOCIAL_SCREENSHOTS) {
@@ -34,8 +38,7 @@ test("Friends, profiles and completed practice", async t => {
   };
   await page.goto(home);
   await button("Account").waitFor();
-  await page.getByText("words", { exact: true }).click();
-  await page.getByText("10", { exact: true }).click();
+  await selectTenWords();
   await type();
   await expect(page.getByRole("region", { name: "Test results" })).toBeVisible();
   await page.goto(home + "friends");
@@ -123,8 +126,7 @@ test("Friends, profiles and completed practice", async t => {
 
   await button("Back to practice").click();
   await account.waitFor();
-  await page.getByText("words", { exact: true }).click();
-  await page.getByText("10", { exact: true }).click();
+  await selectTenWords();
   await page.getByLabel("Typing test").press("a");
   await button("Restart test").click();
   assert.equal(saves.length, 0);
