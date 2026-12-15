@@ -25,3 +25,7 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+clerk_secret.txt
+/clert_secret.txt
+/db.txt

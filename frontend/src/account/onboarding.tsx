@@ -47,7 +47,7 @@ function Claim({ session }: { session: NonNullable<ReturnType<typeof useSession>
       else setError("Couldn’t save your username. Try again.");
     } catch {
       if (controller.signal.aborted) return;
-      setError("Couldn’t reach MonkeyDuel. Try again.");
+      setError("Couldn’t reach TypingDuel. Try again.");
     }
     setSaving(false);
   }

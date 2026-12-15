@@ -3,8 +3,8 @@ import styles from "./shell.module.css";
 
 function Brand() {
   return (
-    <div className={styles.brand} aria-label="MonkeyDuel" role="img">
-      <span>monkeyduel</span>
+    <div className={styles.brand} aria-label="TypingDuel" role="img">
+      <span>typingduel</span>
     </div>
   );
 }

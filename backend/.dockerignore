@@ -1,0 +1,12 @@
+# Only send build inputs to Docker. Keep local secrets and build outputs out.
+**
+!package.json
+!package-lock.json
+!prisma.config.ts
+!prisma/
+!prisma/schema.prisma
+!tsconfig.json
+!src/
+!src/**/*.ts
+src/generated/
+**/.env*

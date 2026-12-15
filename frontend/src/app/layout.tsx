@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MonkeyDuel",
+  title: "TypingDuel",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           signUpUrl="/sign-up"
           signInForceRedirectUrl="/onboarding"
           signUpForceRedirectUrl="/onboarding"
-          localization={{ signIn: { start: { title: "Sign in to MonkeyDuel", titleCombined: "Sign in to MonkeyDuel" } } }}
+          localization={{ signIn: { start: { title: "Sign in to TypingDuel", titleCombined: "Sign in to TypingDuel" } } }}
           appearance={{ variables: {
             colorBackground: "var(--surface)",
             colorForeground: "var(--ink)",

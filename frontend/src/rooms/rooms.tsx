@@ -49,7 +49,7 @@ function Entry({ initial }: { initial: string }) {
           onChange={e => { setValue(e.target.value); setInvalid(false); }} />
         <button className={social.primary} disabled={!online || !value.trim()}>Join</button>
       </form>
-      {invalid && <p role="alert">Enter a 16-character code or a MonkeyDuel room link.</p>}
+      {invalid && <p role="alert">Enter a 16-character code or a TypingDuel room link.</p>}
       <div className={social.actions}>
         <button className={social.action} disabled={!online} onClick={() => connection.send({ type: "createRoom" })}>
           Create room

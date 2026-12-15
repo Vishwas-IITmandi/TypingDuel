@@ -11,5 +11,5 @@ attachSockets(server, live);
 const port = process.env.PORT || 4000;
 
 server.listen(port, () => {
-  console.log(`MonkeyDuel API listening on port ${port}`);
+  console.log(`TypingDuel API listening on port ${port}`);
 });
