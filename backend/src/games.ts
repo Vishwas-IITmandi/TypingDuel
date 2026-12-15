@@ -42,15 +42,22 @@ export function saveSolo(userId: string, run: Solo, score: Score) {
   } });
 }
 
-export function createRound(roomId: string, hostId: string, preset: Preset, versions: Versions) {
+export function createRound(roomId: string, hostId: string, preset: Preset, versions: Versions,
+  canStart?: (players: string[]) => boolean) {
   return prisma.$transaction(async tx => {
     const room = await lockRoom(tx, roomId);
     if (room.hostId !== hostId || room.games.length) throw new Error("Cannot create round");
-    const last = await tx.game.aggregate({ where: { roomId }, _max: { roundNumber: true } });
-    return tx.game.create({ data: {
-      roomId, roundNumber: (last._max.roundNumber ?? 0) + 1, category: "ROOM",
-      mode: preset.mode, target: preset.target, ...passage(versions),
+    if (canStart && (room.members.length < 2 || room.members.some(m => m.reservedUntil) ||
+      !canStart(room.members.map(m => m.userId)))) throw new Error("Lobby changed");
+    const last = await tx.game.findFirst({ where: { roomId }, orderBy: { roundNumber: "desc" } });
+    let settings = passage(versions);
+    while (settings.seed === last?.seed) settings = passage(versions);
+    const waiting = await tx.game.create({ data: {
+      roomId, roundNumber: (last?.roundNumber ?? 0) + 1, category: "ROOM",
+      mode: preset.mode, target: preset.target, ...settings,
     } });
+    if (!canStart) return waiting;
+    return tx.game.update({ where: { id: waiting.id, phase: "WAITING" }, data: { phase: "COUNTDOWN" } });
   });
 }
 
@@ -74,7 +81,8 @@ export async function startGame(id: string, scheduledStart?: Date) {
     let players: string[];
     if (game.roomId) {
       const room = await lockRoom(tx, game.roomId);
-      players = room.members.filter(m => !m.reservedUntil).map(m => m.userId);
+      if (room.members.some(m => m.reservedUntil)) throw new Error("Disconnected player");
+      players = room.members.map(m => m.userId);
     } else if (game.invite) {
       players = [game.invite.senderId, game.invite.recipientId];
     } else {

@@ -11,7 +11,7 @@ import styles from "./duel.module.css";
 
 export function Picker({ session, options }: { session: Session; options: TestOptions }) {
   const { state, load } = useRead(session, "/api/friends", lists);
-  const { status, outgoing, connection, notice } = useDuel();
+  const { status, outgoing, connection, notice, room } = useDuel();
   const preset = outgoing?.preset ?? parsePreset({ mode: options.mode.toUpperCase(), target: options[options.mode] });
 
   useEffect(() => {
@@ -23,6 +23,7 @@ export function Picker({ session, options }: { session: Session; options: TestOp
     return () => window.removeEventListener("keydown", cancel);
   }, [connection, outgoing]);
 
+  if (room) return <p className={styles.panel}><Link href="/rooms">Return to your room</Link>Leave your room to challenge a friend.</p>;
   return (
     <div className={styles.stage}>
       <div inert={!!outgoing} className={outgoing ? styles.dim : undefined}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "@clerk/nextjs";
-import { Keyboard, Swords, UserRound, UsersRound } from "lucide-react";
+import { DoorOpen, Keyboard, Swords, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Account } from "@/account/account";
@@ -21,6 +21,7 @@ export function Community({ friends, tag }: { friends?: boolean; tag?: string })
       navigation={<>
         <IconButton icon={Keyboard} label="Back to practice" onClick={() => router.push("/")} />
         <IconButton icon={Swords} label="Duel" onClick={() => router.push("/duel")} />
+        <IconButton icon={DoorOpen} label="Rooms" onClick={() => router.push("/rooms")} />
       </>}
       account={<Account />}
       controls={

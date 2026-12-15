@@ -3,7 +3,8 @@
 import { useSession } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { command, event, type Action, type Command, type GameView, type Invitation, type Result } from "@duel/wire";
+import { command, event, type Action, type Command, type GameView, type Invitation, type Result, type RoomView } from "@duel/wire";
+import { clearEntry } from "@/rooms/entry";
 import type { Session } from "@/social/api";
 import { edit } from "@duel/input";
 
@@ -11,6 +12,8 @@ type State = {
   status: "connecting" | "online" | "duplicate" | "setup";
   incoming?: Invitation | null;
   outgoing?: Invitation | null;
+  sent?: Invitation[];
+  room?: RoomView | null;
   game?: GameView;
   result?: Result;
   notice?: string;
@@ -24,6 +27,7 @@ class Connection {
   private socket?: WebSocket;
   private storageKey: string;
   private timeout?: number;
+  private acceptingRoom = false;
 
   constructor(sessionId: string) {
     this.storageKey = "duel:" + sessionId;
@@ -48,15 +52,21 @@ class Connection {
     this.socket.send(JSON.stringify(command.parse(message)));
     return true;
   }
-  send = (message: Action) => this.state.status === "online" && this.write(message);
+  send = (message: Action) => {
+    if (this.state.status !== "online" || !this.write(message)) return false;
+    if (message.type === "accept") this.acceptingRoom = this.state.incoming?.preset === null;
+    return true;
+  };
   press = (key: string) => {
-    const { game, offset } = this.state;
+    const { room, offset } = this.state;
+    const game = room?.race ?? this.state.game;
     if (!game || game.phase !== "ACTIVE" || game.elapsed !== null || !/^(?:[ -~]|Backspace)$/.test(key)
       || performance.now() + offset >= game.deadline!) return;
-    const next = edit(game.words, game.typed, key, game.preset.mode === "WORDS");
+    const next = edit(game.words, game.typed, key, ("preset" in game ? game.preset : room!.preset).mode === "WORDS");
     const seq = game.seq + 1;
     if (this.send({ type: "key", id: game.id, seq, key })) {
-      this.update({ game: { ...game, typed: next.typed, seq } });
+      if ("preset" in game) this.update({ game: { ...game, typed: next.typed, seq } });
+      else if (room) this.update({ room: { ...room, race: { ...game, typed: next.typed, seq } } });
     }
   };
   dismiss = () => {
@@ -64,7 +74,7 @@ class Connection {
     this.update({ result: undefined });
   };
 
-  start(session: Session, navigate: () => void) {
+  start(session: Session, navigate: (path: string) => void) {
     const url = new URL("/duel", process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000");
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
     let retry: number;
@@ -78,6 +88,7 @@ class Connection {
     };
     const connect = () => {
       const ws = new WebSocket(url);
+      let restoring = true;
       this.socket = ws;
       const login = async () => {
         try {
@@ -113,16 +124,48 @@ class Connection {
             if (now - message.sent < 1000) this.update({ offset: message.now - (message.sent + now) / 2 });
             break;
           }
-          case "notice": this.notify(message.message); break;
+          case "notice":
+            this.notify(message.message);
+            break;
+          case "room": {
+            const room = message.room;
+            const local = this.state.room?.race;
+            // A roster broadcast may cross locally predicted keystrokes.
+            // Only a fresh connection needs to rewind to the server sequence.
+            if (!restoring && room?.race && local?.id === room.race.id &&
+              room.race.elapsed === null && local.seq > room.race.seq) {
+              room.race = { ...room.race, typed: local.typed, seq: local.seq };
+            }
+            restoring = false;
+            if (room && !this.state.room) {
+              this.dismiss();
+              clearEntry();
+            }
+            this.update({ room, notice: undefined });
+            if (room && this.acceptingRoom && location.pathname !== "/rooms") navigate("/rooms");
+            this.acceptingRoom = false;
+            break;
+          }
+          case "roomProgress": {
+            const room = this.state.room;
+            if (room?.race?.id === message.id) {
+              const { tag, progress } = message;
+              this.update({ room: { ...room, members: room.members.map(m => m.tag === tag ? { ...m, progress } : m) } });
+            }
+            break;
+          }
+          case "roomFinished":
+            window.dispatchEvent(new Event("room-finished"));
+            break;
           case "inbox":
             if (message.outgoing && this.state.result) this.dismiss();
-            this.update({ incoming: message.incoming, outgoing: message.outgoing });
+            this.update({ incoming: message.incoming, outgoing: message.outgoing, sent: message.sent });
             break;
           case "game": {
             const entering = this.state.game?.id !== message.id;
             sessionStorage.setItem(this.storageKey, message.id);
             this.update({ game: message, result: undefined, incoming: null, outgoing: null, notice: undefined });
-            if (entering && location.pathname !== "/duel") navigate();
+            if (entering && location.pathname !== "/duel") navigate("/duel");
             break;
           }
           case "progress":
@@ -176,7 +219,7 @@ export function DuelProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const connection = useMemo(() => new Connection(session?.id ?? ""), [session?.id]);
   useEffect(() => {
-    if (session) return connection.start(session, () => router.push("/duel"));
+    if (session) return connection.start(session, path => router.push(path));
   }, [session, connection, router]);
   return <Context.Provider value={connection}>{children}</Context.Provider>;
 }

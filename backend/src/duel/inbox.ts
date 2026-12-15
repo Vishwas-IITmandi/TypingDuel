@@ -3,10 +3,12 @@ import { expireChallenges } from "../invites.js";
 import type { Peer } from "./socket.js";
 import { parsePreset, type Invitation } from "./wire.js";
 
+type Mail = { incoming: Invitation | null; outgoing: Invitation | null; sent: Invitation[] };
+
 // Rebuild from committed rows on login and mutations. One wake-up for the earliest
 // deadline, even when a recipient has several invitations or is currently offline.
 export class Inbox {
-  private previous = new Map<Peer, { incoming: Invitation | null; outgoing: Invitation | null }>();
+  private previous = new Map<Peer, Mail>();
   private timer?: NodeJS.Timeout;
   private queue = Promise.resolve();
   private peers: Map<string, Peer>;
@@ -15,7 +17,7 @@ export class Inbox {
 
   refresh = () => {
     this.queue = this.queue.then(() => this.publish()).catch(() => {
-      console.error("Could not refresh duel invitations");
+      console.error("Could not refresh invitations");
       this.schedule(1000);
     });
     return this.queue;
@@ -30,25 +32,28 @@ export class Inbox {
     await expireChallenges();
     const prior = Array.from(this.previous.values()).flatMap(p => p.outgoing?.id ?? []);
     const rows = await prisma.gameInvite.findMany({
-      where: { kind: "DUEL", OR: [{ status: "PENDING" }, { id: { in: prior } }] },
+      where: { OR: [{ status: "PENDING" }, { id: { in: prior } }] },
       include: { sender: { select: { tag: true } }, recipient: { select: { tag: true } } },
       orderBy: [{ expiresAt: "asc" }, { id: "asc" }],
     });
     const pending = rows.filter(r => r.status === "PENDING");
     clearTimeout(this.timer);
     if (pending.length) this.schedule(+pending[0].expiresAt - Date.now());
-    const next = new Map<Peer, { incoming: Invitation | null; outgoing: Invitation | null }>();
+    const next = new Map<Peer, Mail>();
     const view = (row: typeof rows[number] | undefined, side: "sender" | "recipient") => row ? {
       id: row.id, tag: row[side].tag, expires: +row.expiresAt,
-      preset: parsePreset({ mode: row.mode, target: row.target }),
+      preset: row.kind === "ROOM" ? null : parsePreset({ mode: row.mode, target: row.target }),
     } : null;
     for (const peer of this.peers.values()) {
-      const outgoing = view(pending.find(r => r.senderId === peer.id), "recipient");
-      const incoming = view(pending.find(r => r.recipientId === peer.id), "sender");
+      const outgoing = view(pending.find(r => r.kind === "DUEL" && r.senderId === peer.id), "recipient");
+      const sent = pending.filter(r => r.kind === "ROOM" && r.senderId === peer.id).map(r => view(r, "recipient")!);
       const last = this.previous.get(peer);
-      next.set(peer, { incoming, outgoing });
-      if (last && last.incoming?.id === incoming?.id && last.outgoing?.id === outgoing?.id) continue;
-      peer.send({ type: "inbox", incoming, outgoing });
+      const queue = pending.filter(r => r.recipientId === peer.id);
+      const incoming = view(queue.find(r => r.id === last?.incoming?.id) ?? queue[0], "sender");
+      next.set(peer, { incoming, outgoing, sent });
+      if (last && last.incoming?.id === incoming?.id && last.outgoing?.id === outgoing?.id &&
+        last.sent.length === sent.length && sent.every((s, i) => last.sent[i].id === s.id)) continue;
+      peer.send({ type: "inbox", incoming, outgoing, sent });
       if (last?.outgoing && !outgoing) {
         const status = rows.find(r => r.id === last.outgoing?.id)?.status;
         if (status !== "ACCEPTED") peer.send({ type: "notice", message:

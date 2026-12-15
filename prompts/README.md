@@ -11,3 +11,4 @@ or add one for the new plan, and link the filename once the file exists.
 | [04-clerk-onboarding.md](04-clerk-onboarding.md) | Clerk authentication and player onboarding | done |
 | [05-friends-and-profiles.md](05-friends-and-profiles.md) | Friends and player profiles | done |
 | [06-friend-duels.md](06-friend-duels.md) | Live friend duels and rematches | done |
+| [07-multiplayer-rooms.md](07-multiplayer-rooms.md) | Private multiplayer rooms | done |

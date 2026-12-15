@@ -61,10 +61,12 @@ export function useRead<T extends object>(session: Session, path: string, schema
     void load();
     window.addEventListener("focus", load);
     window.addEventListener("duel-finished", load);
+    window.addEventListener("room-finished", load);
     return () => {
       current.current?.abort();
       window.removeEventListener("focus", load);
       window.removeEventListener("duel-finished", load);
+      window.removeEventListener("room-finished", load);
     };
   }, [load]);
   return { state, load };

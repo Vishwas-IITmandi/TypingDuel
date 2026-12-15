@@ -7,10 +7,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CurrentPlayer } from "./account";
 import { playerRequest, username } from "./player";
 import styles from "./account.module.css";
+import { afterSetup } from "@/rooms/entry";
 
 function ReturnHome() {
   const router = useRouter();
-  useEffect(() => { router.replace("/"); }, [router]);
+  useEffect(() => { router.replace(afterSetup()); }, [router]);
   return <p role="status">Returning to practice…</p>;
 }
 
@@ -38,7 +39,7 @@ function Claim({ session }: { session: NonNullable<ReturnType<typeof useSession>
       const result = await playerRequest(await session.getToken(), controller.signal, parsed.data);
       if (controller.signal.aborted) return;
       if ("player" in result || result.error === "already_onboarded") {
-        router.replace("/");
+        router.replace(afterSetup());
         return;
       }
       if (result.error === "username_taken") setError("That username is taken. Try another.");

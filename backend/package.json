@@ -14,6 +14,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "test:duel": "tsx --test test/duel.test.ts",
+    "test:rooms": "tsx --test --test-concurrency=1 test/rooms.test.ts test/live-rooms.test.ts",
     "test:db": "tsc -p test/tsconfig.json && tsx --test --test-concurrency=1 test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."

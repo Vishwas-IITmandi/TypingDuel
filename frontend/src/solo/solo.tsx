@@ -4,7 +4,7 @@ import {
   useCallback, useEffect, useLayoutEffect, useRef, useState,
 } from "react";
 import {
-  ChartNoAxesColumn, Globe, Keyboard, MousePointer2, RotateCw, Settings,
+  ChartNoAxesColumn, Globe, Keyboard, MousePointer2, RotateCw, DoorOpen,
   UsersRound, Swords,
 } from "lucide-react";
 import { IconButton, Keycap } from "@/components/ui/controls";
@@ -122,7 +122,7 @@ export function Solo({ seed }: { seed: number }) {
         <IconButton icon={Keyboard} label="Solo typing" aria-pressed disabled />
         <IconButton icon={Swords} label="Duel" onClick={() => router.push("/duel")} />
         <IconButton icon={ChartNoAxesColumn} label="Statistics" onClick={() => router.push("/profile")} />
-        <IconButton icon={Settings} label="Settings" disabled />
+        <IconButton icon={DoorOpen} label="Rooms" onClick={() => router.push("/rooms")} />
       </>}
       account={<>
         <IconButton icon={UsersRound} label="Friends" onClick={() => router.push("/friends")} />

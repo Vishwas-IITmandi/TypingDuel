@@ -1,7 +1,7 @@
 import { prisma } from "./db.js";
 import type { GameMode, Prisma } from "./generated/prisma/client.js";
 import { lockPair, requireUnblocked } from "./social.js";
-import { joinLockedRoom, lockRoom } from "./rooms.js";
+import { joinLockedRoom, lockRoom, requireAvailable } from "./rooms.js";
 import { passage, type Versions } from "./games.js";
 
 type InviteTarget = { kind: "DUEL"; mode: GameMode; target: number } | { kind: "ROOM"; roomId: string };
@@ -17,20 +17,16 @@ function involving(ids: string[]) {
   return { OR: [{ senderId: { in: ids } }, { recipientId: { in: ids } }] };
 }
 
-// Both endpoints are locked in UUID order before checking either player's availability.
-async function requireAvailable(tx: Prisma.TransactionClient, ids: string[]) {
-  const busy = await tx.gameInvite.findFirst({ where: {
-    ...involving(ids), kind: "DUEL", status: "ACCEPTED", acceptedGame: { phase: { not: "FINISHED" } },
-  } });
-  if (busy) throw new Error("Invite unavailable: already playing");
-}
-
 export function invite(senderId: string, recipientId: string, target: InviteTarget) {
   return prisma.$transaction(async tx => {
     await lockFriends(tx, senderId, recipientId);
     if (target.kind === "ROOM") {
       const room = await lockRoom(tx, target.roomId);
-      if (!room.members.some(m => m.userId === senderId)) throw new Error("Sender not seated");
+      if (!room.members.some(m => m.userId === senderId && !m.reservedUntil)) throw new Error("Sender not seated");
+      if (room.members.some(m => m.userId === recipientId)) throw new Error("Already seated");
+      if (await tx.gameInvite.findFirst({ where: {
+        senderId, recipientId, roomId: room.id, status: "PENDING", expiresAt: { gt: new Date() },
+      } })) throw new Error("Invitation pending");
     } else {
       await requireAvailable(tx, [senderId, recipientId]);
       const pending = await tx.gameInvite.findFirst({ where: {
@@ -55,7 +51,7 @@ export async function acceptInvite(id: string, userId: string, versions: Version
     if (duelOnly && invitation.kind !== "DUEL") throw new Error("Duel only");
     await lockFriends(tx, invitation.senderId, userId);
     const participants = [invitation.senderId, userId];
-    if (invitation.kind === "DUEL") await requireAvailable(tx, participants);
+    await requireAvailable(tx, invitation.kind === "DUEL" ? participants : [userId]);
     const room = invitation.roomId ? await lockRoom(tx, invitation.roomId) : null;
     // Read the time after waiting for every lock, including concurrent acceptances.
     await tx.$queryRaw`SELECT id FROM "GameInvite" WHERE id = ${id}::uuid FOR UPDATE`;
@@ -94,7 +90,7 @@ export function closeChallenge(id: string, actor: string, action: "reject" | "ca
     await tx.$queryRaw`SELECT id FROM "GameInvite" WHERE id = ${id}::uuid FOR UPDATE`;
     const respondedAt = new Date();
     return tx.gameInvite.update({
-      where: { id, ...owner, kind: "DUEL", status: "PENDING", expiresAt: { gt: respondedAt } },
+      where: { id, ...owner, status: "PENDING", expiresAt: { gt: respondedAt } },
       data: { status: action === "reject" ? "DECLINED" : "CANCELLED", respondedAt },
     });
   });
@@ -102,7 +98,7 @@ export function closeChallenge(id: string, actor: string, action: "reject" | "ca
 
 export function expireChallenges(now = new Date(), senders?: string[]) {
   return prisma.gameInvite.updateMany({
-    where: { kind: "DUEL", status: "PENDING", expiresAt: { lte: now },
+    where: { status: "PENDING", expiresAt: { lte: now },
       ...(senders && { senderId: { in: senders } }) },
     data: { status: "EXPIRED", respondedAt: now },
   });

@@ -86,6 +86,12 @@
   --blur: 0.3rem;
   --disabled: 0.55;
   --duel-width: 36rem;
+  --room-roster: 20rem;
+  --room-initial: 1.625rem;
+  --room-list: min(32svh, 16rem);
+  --room-gap: clamp(var(--space-4), 4vw, var(--space-8));
+  --room-code-spacing: 0.06em;
+  --room-table-gap: clamp(var(--space-1), 2vw, var(--space-4));
   --friend-list-height: min(48svh, 26rem);
   --challenge-width: 19rem;
   --challenge-top: calc(var(--space-8) + var(--hit) + var(--space-2));

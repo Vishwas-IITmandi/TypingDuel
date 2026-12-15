@@ -21,7 +21,7 @@ export function useClock(offset: number) {
 }
 
 function Countdown({ invite, waiting }: { invite: Invitation; waiting?: boolean }) {
-  const { connection, status, offset } = useDuel();
+  const { connection, status, offset, notice } = useDuel();
   const now = useClock(offset);
   const seconds = Math.max(0, Math.ceil((invite.expires - now) / 1000));
   if (waiting) return (
@@ -32,8 +32,10 @@ function Countdown({ invite, waiting }: { invite: Invitation; waiting?: boolean 
   );
   if (!seconds) return null;
   return (
-    <aside className={styles.toast} aria-label="Duel invitation" onMouseDown={e => e.preventDefault()}>
-      <p><strong>@{invite.tag}</strong> challenged you · <span>{label(invite.preset)}</span></p>
+    <aside className={styles.toast} aria-label={invite.preset ? "Duel invitation" : "Room invitation"} onMouseDown={e => e.preventDefault()}>
+      <p><strong>@{invite.tag}</strong> {invite.preset
+        ? <>challenged you · <span>{label(invite.preset)}</span></> : "invited you to a private room"}</p>
+      {!invite.preset && notice && <p role="status">{notice}</p>}
       <footer>
         <time>{seconds}s</time>
         <button className={social.primary} disabled={status !== "online"}
@@ -46,7 +48,7 @@ function Countdown({ invite, waiting }: { invite: Invitation; waiting?: boolean 
 }
 
 export function Notification() {
-  const { incoming, game, outgoing, connection } = useDuel();
+  const { incoming, game, outgoing, connection, room } = useDuel();
   const path = usePathname();
   const lastPath = useRef(path);
   useEffect(() => {
@@ -56,10 +58,11 @@ export function Notification() {
     }
     lastPath.current = path;
   }, [path, connection, outgoing, game]);
-  const visible = incoming && !game && /^\/(?:duel|friends|profile(?:\/[^/]+)?)?$/.test(path);
+  const visible = incoming && !room && !game && /^\/(?:duel|rooms|friends|profile(?:\/[^/]+)?)?$/.test(path);
   return <>
     <span className="sr-only" role="status">
-      {visible && `@${incoming.tag} challenged you to a duel, ${label(incoming.preset)}.`}
+      {visible && (incoming.preset ? `@${incoming.tag} challenged you to a duel, ${label(incoming.preset)}.`
+        : `@${incoming.tag} invited you to a private room.`)}
     </span>
     {visible && <Countdown key={incoming.id} invite={incoming} />}
   </>;

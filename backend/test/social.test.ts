@@ -45,10 +45,11 @@ test("independent blocks serialize with acceptance, remove requests and cancel b
   await change(a, b, "unblock");
   await change(a, b, "request");
   await change(b, a, "accept");
+  const second = await invite(b, a, duel);
   const room = await createRoom(a);
   rooms.push(room.id);
   const first = await invite(a, b, { kind: "ROOM", roomId: room.id });
-  const second = await invite(b, a, duel);
+  await assert.rejects(acceptInvite(second.id, a, settings), /seated/);
   await change(a, b, "block");
   await change(b, a, "block");
   assert.equal(await prisma.gameInvite.count({
@@ -71,9 +72,9 @@ test("strict invite deadlines, authorization, single acceptance and closure", as
   await change(b, a, "accept");
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   for (const kind of ["DUEL", "ROOM"] as const) {
-    const room = await createRoom(a);
-    rooms.push(room.id);
-    const target = kind === "DUEL" ? duel : { kind, roomId: room.id };
+    const room = kind === "ROOM" ? await createRoom(a) : null;
+    if (room) rooms.push(room.id);
+    const target = kind === "DUEL" ? duel : { kind, roomId: room!.id };
     const expired = await invite(a, b, target);
     const ttl = kind === "DUEL" ? 60000 : 300000;
     assert.equal(+expired.expiresAt - +expired.createdAt, ttl);
@@ -87,6 +88,12 @@ test("strict invite deadlines, authorization, single acceptance and closure", as
     const accepted = await prisma.gameInvite.findUniqueOrThrow({ where: { id: valid.id } });
     assert.equal(accepted.status, "ACCEPTED");
     assert.equal(Boolean(accepted.acceptedGameId), kind === "DUEL");
+    if (room) {
+      for (const userId of [a, b]) await updateRoster(room.id, { type: "leave", userId });
+    } else {
+      await prisma.gameInvite.delete({ where: { id: accepted.id } });
+      await prisma.game.delete({ where: { id: accepted.acceptedGameId! } });
+    }
   }
   const room = await createRoom(a);
   rooms.push(room.id);

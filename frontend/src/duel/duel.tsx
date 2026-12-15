@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "@clerk/nextjs";
-import { Keyboard, Swords, UsersRound } from "lucide-react";
+import { DoorOpen, Keyboard, Swords, UsersRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -105,6 +105,7 @@ export function Duel() {
       navigation={<>
         <IconButton icon={Keyboard} label="Back to practice" onClick={() => router.push("/")} />
         <IconButton icon={Swords} label="Duel" aria-pressed disabled />
+        <IconButton icon={DoorOpen} label="Rooms" onClick={() => router.push("/rooms")} />
       </>}
       account={<>
         <IconButton icon={UsersRound} label="Friends" onClick={() => router.push("/friends")} />

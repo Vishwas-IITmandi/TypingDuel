@@ -4,6 +4,7 @@ import { findPlayer } from "../social.js";
 import { Inbox } from "./inbox.js";
 import { abandon, Match, report, versions } from "./match.js";
 import { Racer } from "./score.js";
+import { Rooms } from "./rooms.js";
 import type { Handler, Peer } from "./socket.js";
 import type { Action } from "./wire.js";
 
@@ -13,9 +14,13 @@ export class Live implements Handler {
   private recovery?: Promise<void>;
   private recover: () => Promise<void>;
   readonly inbox = new Inbox(this.peers);
+  readonly rooms = new Rooms(this.peers, this.inbox.refresh);
 
-  constructor(recover: () => Promise<void> = abandon) {
-    this.recover = recover;
+  constructor(recover?: () => Promise<void>) {
+    this.recover = recover ?? (async () => {
+      await abandon();
+      await this.rooms.recover();
+    });
   }
 
   async connect(peer: Peer, resume?: string) {
@@ -30,13 +35,17 @@ export class Live implements Handler {
     if (this.peers.get(peer.id) !== peer) return;
     const match = this.matches.get(peer.id);
     if (match) await match.run(peer.id, { type: "join" });
-    else if (resume) await report(peer, resume);
+    else {
+      await this.rooms.connect(peer);
+      if (resume) await report(peer, resume);
+    }
     await this.inbox.refresh();
   }
 
   disconnect(peer: Peer) {
     if (this.peers.get(peer.id) !== peer) return;
     this.peers.delete(peer.id);
+    void this.rooms.disconnect(peer);
     void this.matches.get(peer.id)?.run(peer.id, { type: "drop" });
     void this.inbox.refresh();
   }
@@ -44,11 +53,12 @@ export class Live implements Handler {
   async receive(peer: Peer, action: Action, received: number) {
     if (this.peers.get(peer.id) !== peer) return;
     const match = this.matches.get(peer.id);
-    if (action.type === "ready" || action.type === "key" || action.type === "quit") {
+    if (action.type === "ready" || (action.type === "key" && match) || action.type === "quit") {
       if (match && match.id === action.id) await match.run(peer.id, action, received);
       return;
     }
     if (match) return;
+    if (await this.rooms.handle(peer, action, received)) return;
     try {
       switch (action.type) {
         case "challenge": {
